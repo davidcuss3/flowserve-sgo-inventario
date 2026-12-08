@@ -15,14 +15,21 @@ import java.nio.file.Paths;
 public class Main {
     public static void main(String[] args) throws Exception {
         int port = 8080;
+        boolean cloudPort = false;
         if (args.length > 0) {
             port = Integer.parseInt(args[0]);
-        } else if (System.getenv("SGO_PORT") != null) {
-            port = Integer.parseInt(System.getenv("SGO_PORT"));
+        } else if (System.getenv("PORT") != null && !System.getenv("PORT").isBlank()) {
+            port = Integer.parseInt(System.getenv("PORT").trim());
+            cloudPort = true;
+        } else if (System.getenv("SGO_PORT") != null && !System.getenv("SGO_PORT").isBlank()) {
+            port = Integer.parseInt(System.getenv("SGO_PORT").trim());
         }
 
         Path baseDir = Paths.get("").toAbsolutePath();
-        Path dbFile = baseDir.resolve("data").resolve("flowserve_db.json");
+        String dataDirEnv = System.getenv("SGO_DATA_DIR");
+        Path dbFile = (dataDirEnv != null && !dataDirEnv.isBlank())
+                ? Paths.get(dataDirEnv).resolve("flowserve_db.json")
+                : baseDir.resolve("data").resolve("flowserve_db.json");
         Path webRoot = baseDir.resolve("resources").resolve("web");
 
         InventoryDatabase db = new InventoryDatabase(dbFile);
@@ -38,7 +45,7 @@ public class Main {
         System.out.println("  Presiona Ctrl+C para detener el servidor.");
         System.out.println("============================================================");
 
-        boolean noBrowser = Boolean.parseBoolean(System.getProperty("sgo.noBrowser", "false"));
+        boolean noBrowser = cloudPort || Boolean.parseBoolean(System.getProperty("sgo.noBrowser", "false"));
         if (!noBrowser && Desktop.isDesktopSupported()) {
             try {
                 Desktop.getDesktop().browse(new URI(url));
