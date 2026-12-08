@@ -1,0 +1,24 @@
+# Salidas de compilación Java / Maven
+out/
+out-test/
+target/
+*.class
+*.jar
+*.war
+sources.txt
+test-sources.txt
+
+# Datos locales generados en ejecución
+data/
+*.tmp
+*.log
+
+# IDEs y Sistema Operativo
+.idea/
+*.iml
+.vscode/
+.settings/
+.classpath
+.project
+.DS_Store
+Thumbs.db
