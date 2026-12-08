@@ -1,0 +1,10 @@
+site_name: FlowServe SGO — Documentación
+site_description: Sistema de Gestión Operativo de Inventario en Java 23 para FlowServe (CDMX)
+repo_url: https://github.com/davidcuss3/flowserve-sgo-inventario
+nav:
+  - Inicio: index.md
+  - Arquitectura: ARQUITECTURA.md
+  - Manual de Usuario Final: MANUAL_USUARIO.md
+  - Manual de Administrador IT: MANUAL_ADMINISTRADOR.md
+  - Milestones y Roadmap: PLAN_PROYECTO_Y_MILESTONES.md
+  - Guion Video Demo: GUION_VIDEO_DEMO.md
