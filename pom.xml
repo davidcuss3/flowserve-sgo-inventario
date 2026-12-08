@@ -27,7 +27,7 @@
 
     <build>
         <sourceDirectory>src</sourceDirectory>
-        <testSourceDirectory>src/test/java</testSourceDirectory>
+        <testSourceDirectory>junit-test</testSourceDirectory>
         <resources>
             <resource>
                 <directory>resources</directory>
