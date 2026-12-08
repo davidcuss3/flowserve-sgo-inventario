@@ -1,0 +1,32 @@
+name: FlowServe SGO CI
+
+on:
+  push:
+    branches: [ master, develop, "feature/**" ]
+  pull_request:
+    branches: [ master, develop ]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar JDK 21/23
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Ejecutar pruebas JUnit 5 (Maven)
+        run: mvn -B test
+
+      - name: Ejecutar suite de concurrencia y sistema
+        run: |
+          mkdir -p out out-test
+          javac -encoding UTF-8 -d out $(find src/com -name "*.java")
+          cp -r resources/web out/
+          javac -encoding UTF-8 -cp out -d out-test $(find test -name "*.java")
+          java -ea -cp "out:out-test" com.flowserve.sgo.SgoSystemTest
