@@ -60,7 +60,7 @@ El detalle completo de tareas, etiquetas, tiempos estimados y backlog importable
 ## Integración Continua (CI) y Pruebas JUnit
 
 Se configuraron pipelines listos para **Travis-CI** (`.travis.yml`), **Drone** (`.drone.yml`) y **GitHub Actions** (`.github/workflows/ci.yml`), ejecutando:
-1. Pruebas **JUnit 5** (`src/test/java/com/flowserve/sgo/SgoJUnitTest.java`) vía `mvn -B test`.
+1. Pruebas **JUnit 5** (`junit-test/com/flowserve/sgo/SgoJUnitTest.java`) vía `mvn -B test`.
 2. Suite de sistema y concurrencia con **25 usuarios HTTP simultáneos** (`test/com/flowserve/sgo/SgoSystemTest.java`).
 
 ---
