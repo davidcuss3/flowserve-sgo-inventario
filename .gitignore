@@ -4,6 +4,7 @@ out-test/
 target/
 *.class
 *.jar
+!dist/*.jar
 *.war
 sources.txt
 test-sources.txt
