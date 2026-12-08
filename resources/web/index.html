@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FlowServe SGO | Sistema de Gestión de Inventario</title>
+    <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+    <!-- PANTALLA DE INICIO DE SESIÓN -->
+    <div id="login-screen" class="login-wrapper">
+        <div class="login-card">
+            <div class="brand-header">
+                <div class="brand-badge">FS</div>
+                <div>
+                    <h1>FlowServe SGO</h1>
+                    <p>Sistema de Gestión Operativo de Inventario • Plantas Norte CDMX</p>
+                </div>
+            </div>
+
+            <div id="login-alert" class="alert hidden"></div>
+
+            <form id="login-form" class="form-stack">
+                <label class="field">
+                    <span>Usuario institucional</span>
+                    <input type="text" id="login-username" placeholder="Ej. almacen.norte" required autocomplete="username">
+                </label>
+                <label class="field">
+                    <span>Contraseña</span>
+                    <input type="password" id="login-password" placeholder="Ingrese su contraseña" required autocomplete="current-password">
+                </label>
+                <button type="submit" class="btn btn-primary btn-lg">Iniciar Sesión</button>
+            </form>
+
+            <div class="demo-accounts">
+                <p class="demo-title">Acceso rápido de prueba por departamento:</p>
+                <div class="demo-grid">
+                    <button type="button" class="demo-btn" data-user="admin.it" data-pass="Admin@2026">
+                        <strong>IT / Admin</strong><small>admin.it</small>
+                    </button>
+                    <button type="button" class="demo-btn" data-user="almacen.norte" data-pass="Almacen@2026">
+                        <strong>Almacén</strong><small>almacen.norte</small>
+                    </button>
+                    <button type="button" class="demo-btn" data-user="mfg.linea1" data-pass="Manuf@2026">
+                        <strong>Manufactura</strong><small>mfg.linea1</small>
+                    </button>
+                    <button type="button" class="demo-btn" data-user="finanzas.cdmx" data-pass="Finan@2026">
+                        <strong>Finanzas</strong><small>finanzas.cdmx</small>
+                    </button>
+                    <button type="button" class="demo-btn" data-user="calidad.qa" data-pass="Calid@2026">
+                        <strong>Calidad</strong><small>calidad.qa</small>
+                    </button>
+                    <button type="button" class="demo-btn" data-user="ventas.centro" data-pass="Ventas@2026">
+                        <strong>Ventas</strong><small>ventas.centro</small>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- APLICACIÓN PRINCIPAL -->
+    <div id="app-shell" class="app-shell hidden">
+        <aside class="sidebar">
+            <div class="sidebar-brand">
+                <div class="brand-badge sm">FS</div>
+                <div>
+                    <div class="brand-name">FlowServe SGO</div>
+                    <div class="brand-sub">Inventario CDMX</div>
+                </div>
+            </div>
+
+            <nav class="nav-menu">
+                <button class="nav-item active" data-view="dashboard">
+                    <span class="nav-icon">📊</span> Resumen en Tiempo Real
+                </button>
+                <button class="nav-item" data-view="inventario">
+                    <span class="nav-icon">📦</span> Inventario y Búsqueda
+                </button>
+                <button class="nav-item" data-view="movimientos">
+                    <span class="nav-icon">🔄</span> Entradas y Salidas
+                </button>
+                <button class="nav-item" data-view="solicitudes">
+                    <span class="nav-icon">📋</span> Solicitudes Manufactura
+                </button>
+                <button class="nav-item" data-view="reportes">
+                    <span class="nav-icon">📑</span> Reportes y CSV
+                </button>
+                <button class="nav-item hidden" id="nav-seguridad" data-view="seguridad">
+                    <span class="nav-icon">🛡️</span> Seguridad y Auditoría
+                </button>
+            </nav>
+
+            <div class="sidebar-footer">
+                <button id="btn-guia" class="btn btn-outline btn-sm btn-block">💡 Guía Rápida de Uso</button>
+                <div class="user-card">
+                    <div id="user-name" class="user-name">-</div>
+                    <div id="user-role" class="user-role">-</div>
+                </div>
+                <button id="btn-logout" class="btn btn-ghost btn-sm btn-block">Cerrar Sesión</button>
+            </div>
+        </aside>
+
+        <main class="main-area">
+            <header class="topbar">
+                <div>
+                    <h2 id="page-title">Resumen en Tiempo Real</h2>
+                    <p id="page-subtitle" class="muted">Visibilidad descentralizada para Planta Norte 1 y Planta Norte 2</p>
+                </div>
+                <div class="topbar-status">
+                    <span id="live-pill" class="pill pill-live">● En vivo</span>
+                    <span id="concurrent-pill" class="pill pill-neutral">1 usuario activo</span>
+                </div>
+            </header>
+
+            <div id="global-toast" class="toast hidden"></div>
+
+            <!-- VISTA: DASHBOARD -->
+            <section id="view-dashboard" class="view">
+                <div class="kpi-grid">
+                    <div class="kpi-card">
+                        <span class="kpi-label">Materiales Activos</span>
+                        <strong id="kpi-materiales" class="kpi-value">0</strong>
+                    </div>
+                    <div class="kpi-card">
+                        <span class="kpi-label">Unidades en Almacén</span>
+                        <strong id="kpi-unidades" class="kpi-value">0</strong>
+                    </div>
+                    <div class="kpi-card">
+                        <span class="kpi-label">Valor Inventario (MXN)</span>
+                        <strong id="kpi-valor" class="kpi-value">$0.00</strong>
+                    </div>
+                    <div class="kpi-card kpi-warn">
+                        <span class="kpi-label">Alertas Stock Bajo / Agotado</span>
+                        <strong id="kpi-alertas" class="kpi-value">0</strong>
+                    </div>
+                    <div class="kpi-card">
+                        <span class="kpi-label">Solicitudes Pendientes</span>
+                        <strong id="kpi-solicitudes" class="kpi-value">0</strong>
+                    </div>
+                    <div class="kpi-card">
+                        <span class="kpi-label">Discrepancias Abiertas</span>
+                        <strong id="kpi-discrepancias" class="kpi-value">0</strong>
+                    </div>
+                </div>
+
+                <div class="two-col">
+                    <div class="panel">
+                        <div class="panel-header">
+                            <h3>⚠️ Materiales con Stock Crítico</h3>
+                            <button class="btn btn-sm btn-outline" onclick="switchView('inventario')">Ver todo</button>
+                        </div>
+                        <div class="table-wrap">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Código</th>
+                                        <th>Material</th>
+                                        <th>Planta</th>
+                                        <th>Stock / Mín</th>
+                                        <th>Estado</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="dash-alertas-body"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="panel">
+                        <div class="panel-header">
+                            <h3>🕒 Últimos Movimientos en Tiempo Real</h3>
+                            <button class="btn btn-sm btn-outline" onclick="switchView('movimientos')">Ir a movimientos</button>
+                        </div>
+                        <div class="table-wrap">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Fecha / Hora</th>
+                                        <th>Tipo</th>
+                                        <th>Material</th>
+                                        <th>Cant.</th>
+                                        <th>Operador</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="dash-movimientos-body"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- VISTA: INVENTARIO Y BÚSQUEDA -->
+            <section id="view-inventario" class="view hidden">
+                <div class="panel">
+                    <div class="toolbar">
+                        <div class="search-box">
+                            <input type="text" id="inv-search" placeholder="🔍 Búsqueda instantánea por código, nombre, ubicación o proveedor...">
+                        </div>
+                        <select id="inv-filter-planta">
+                            <option value="TODAS">Todas las plantas</option>
+                            <option value="Planta Norte 1">Planta Norte 1</option>
+                            <option value="Planta Norte 2">Planta Norte 2</option>
+                        </select>
+                        <select id="inv-filter-estado">
+                            <option value="TODOS">Todos los estados</option>
+                            <option value="NORMAL">Stock Normal</option>
+                            <option value="BAJO">Stock Bajo</option>
+                            <option value="AGOTADO">Agotado</option>
+                        </select>
+                        <button id="btn-nuevo-material" class="btn btn-primary">+ Nuevo Material</button>
+                    </div>
+
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Código</th>
+                                    <th>Material / Descripción</th>
+                                    <th>Categoría</th>
+                                    <th>Planta / Ubicación</th>
+                                    <th>Stock Actual</th>
+                                    <th>Mínimo</th>
+                                    <th>Estado</th>
+                                    <th>Costo Unit.</th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="inv-table-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- VISTA: ENTRADAS Y SALIDAS (RF-02, RF-03) -->
+            <section id="view-movimientos" class="view hidden">
+                <div id="mov-form-panel" class="panel">
+                    <div class="panel-header">
+                        <h3>⚡ Registrar Entrada o Salida en Tiempo Real</h3>
+                        <span class="muted">Cada movimiento registra automáticamente fecha, hora e ID de operador</span>
+                    </div>
+                    <form id="movimiento-form" class="grid-form">
+                        <label class="field">
+                            <span>Material</span>
+                            <select id="mov-material" required></select>
+                        </label>
+                        <label class="field">
+                            <span>Tipo de Movimiento</span>
+                            <select id="mov-tipo" required>
+                                <option value="ENTRADA">ENTRADA (+ Sumar al stock)</option>
+                                <option value="SALIDA">SALIDA (- Retirar del stock)</option>
+                            </select>
+                        </label>
+                        <label class="field">
+                            <span>Cantidad</span>
+                            <input type="number" id="mov-cantidad" step="0.01" min="0.01" placeholder="0" required>
+                        </label>
+                        <label class="field">
+                            <span>Referencia (OC / OT / Folio)</span>
+                            <input type="text" id="mov-referencia" placeholder="Ej. OT-1205 o OC-45020">
+                        </label>
+                        <label class="field field-wide">
+                            <span>Motivo / Destino</span>
+                            <input type="text" id="mov-motivo" placeholder="Ej. Consumo línea de ensamble 1 / Recepción proveedor" required>
+                        </label>
+                        <div class="field-actions">
+                            <span id="mov-stock-preview" class="muted"></span>
+                            <button type="submit" class="btn btn-primary">Registrar Movimiento</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="panel">
+                    <div class="panel-header">
+                        <h3>📜 Historial de Trazabilidad Completa</h3>
+                        <div class="inline-filters">
+                            <input type="text" id="mov-search" placeholder="Filtrar historial...">
+                            <select id="mov-filter-tipo">
+                                <option value="TODOS">Todos</option>
+                                <option value="ENTRADA">Entradas</option>
+                                <option value="SALIDA">Salidas</option>
+                                <option value="AJUSTE_DISCREPANCIA">Ajustes</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Fecha y Hora</th>
+                                    <th>Tipo</th>
+                                    <th>Material</th>
+                                    <th>Cantidad</th>
+                                    <th>Stock Ant. → Nuevo</th>
+                                    <th>Operador (ID)</th>
+                                    <th>Motivo / Ref.</th>
+                                </tr>
+                            </thead>
+                            <tbody id="mov-table-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- VISTA: SOLICITUDES MANUFACTURA (RF-05) -->
+            <section id="view-solicitudes" class="view hidden">
+                <div id="sol-form-panel" class="panel">
+                    <div class="panel-header">
+                        <h3>📝 Nueva Solicitud Interna de Material</h3>
+                        <span class="muted">Manufactura y Calidad generan pedidos sin depender de archivos Excel</span>
+                    </div>
+                    <form id="solicitud-form" class="grid-form">
+                        <label class="field">
+                            <span>Material requerido</span>
+                            <select id="sol-material" required></select>
+                        </label>
+                        <label class="field">
+                            <span>Cantidad solicitada</span>
+                            <input type="number" id="sol-cantidad" step="0.01" min="0.01" placeholder="1" required>
+                        </label>
+                        <label class="field">
+                            <span>Prioridad</span>
+                            <select id="sol-prioridad">
+                                <option value="ALTA">Alta (Urgente línea)</option>
+                                <option value="MEDIA" selected>Media</option>
+                                <option value="BAJA">Baja</option>
+                            </select>
+                        </label>
+                        <label class="field field-wide">
+                            <span>Notas / Orden de Producción</span>
+                            <input type="text" id="sol-notas" placeholder="Ej. Requerido para armado de bomba línea Pemex">
+                        </label>
+                        <div class="field-actions">
+                            <button type="submit" class="btn btn-primary">Enviar Solicitud</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="panel">
+                    <div class="panel-header">
+                        <h3>📋 Seguimiento de Solicitudes</h3>
+                        <select id="sol-filter-estado">
+                            <option value="TODAS">Todos los estados</option>
+                            <option value="PENDIENTE">Pendientes</option>
+                            <option value="APROBADA">Aprobadas</option>
+                            <option value="ENTREGADA">Entregadas</option>
+                            <option value="RECHAZADA">Rechazadas</option>
+                        </select>
+                    </div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Folio</th>
+                                    <th>Fecha</th>
+                                    <th>Material</th>
+                                    <th>Cantidad</th>
+                                    <th>Solicitante / Depto</th>
+                                    <th>Prioridad</th>
+                                    <th>Estado</th>
+                                    <th>Notas</th>
+                                    <th>Acciones Almacén</th>
+                                </tr>
+                            </thead>
+                            <tbody id="sol-table-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- VISTA: REPORTES Y CSV (RF-07 + FINANZAS) -->
+            <section id="view-reportes" class="view hidden">
+                <div class="panel">
+                    <div class="panel-header">
+                        <h3>📊 Exportación .CSV para Finanzas y Reportes Operativos</h3>
+                        <span class="muted">Archivos compatibles con Excel (UTF-8 con BOM)</span>
+                    </div>
+                    <div class="export-grid">
+                        <div class="export-card">
+                            <h4>1. Reporte de Stock Actual</h4>
+                            <p>Listado completo de materiales, ubicaciones, estados críticos y valuación total en MXN para Finanzas.</p>
+                            <button class="btn btn-primary" onclick="descargarCsv('stock')">⬇ Descargar Stock Actual (.csv)</button>
+                        </div>
+                        <div class="export-card">
+                            <h4>2. Histórico de Consumo</h4>
+                            <p>Trazabilidad completa de entradas, salidas, ajustes, fechas y operadores responsables.</p>
+                            <button class="btn btn-primary" onclick="descargarCsv('consumo')">⬇ Descargar Histórico (.csv)</button>
+                        </div>
+                        <div class="export-card">
+                            <h4>3. Reporte de Discrepancias</h4>
+                            <p>Diferencias detectadas entre conteo físico en almacén y existencias registradas en sistema.</p>
+                            <button class="btn btn-primary" onclick="descargarCsv('discrepancias')">⬇ Descargar Discrepancias (.csv)</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="disc-form-panel" class="panel">
+                    <div class="panel-header">
+                        <h3>🔍 Registrar Conteo Físico / Discrepancia</h3>
+                    </div>
+                    <form id="discrepancia-form" class="grid-form">
+                        <label class="field">
+                            <span>Material auditado</span>
+                            <select id="disc-material" required></select>
+                        </label>
+                        <label class="field">
+                            <span>Conteo Físico Real</span>
+                            <input type="number" id="disc-fisico" step="0.01" min="0" required>
+                        </label>
+                        <label class="field field-wide">
+                            <span>Observaciones</span>
+                            <input type="text" id="disc-obs" placeholder="Ej. Conteo cíclico Planta Norte 1">
+                        </label>
+                        <label class="checkbox-field">
+                            <input type="checkbox" id="disc-ajustar">
+                            <span>Ajustar stock del sistema automáticamente al conteo físico</span>
+                        </label>
+                        <div class="field-actions">
+                            <button type="submit" class="btn btn-primary">Registrar Discrepancia</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="panel">
+                    <div class="panel-header">
+                        <h3>⚖️ Registro de Discrepancias</h3>
+                    </div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Fecha</th>
+                                    <th>Material</th>
+                                    <th>Sistema vs Físico</th>
+                                    <th>Diferencia</th>
+                                    <th>Reportó</th>
+                                    <th>Observaciones</th>
+                                    <th>Estado</th>
+                                    <th>Acción</th>
+                                </tr>
+                            </thead>
+                            <tbody id="disc-table-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- VISTA: SEGURIDAD Y AUDITORÍA (RNF-06, RNF-07) -->
+            <section id="view-seguridad" class="view hidden">
+                <div class="panel">
+                    <div class="panel-header">
+                        <h3>👤 Alta de Usuario con Política de Contraseña Segura</h3>
+                        <span class="muted">Mínimo 8 caracteres, mayúscula, minúscula, número y símbolo</span>
+                    </div>
+                    <form id="usuario-form" class="grid-form">
+                        <label class="field">
+                            <span>Usuario</span>
+                            <input type="text" id="usr-username" placeholder="ej. pedro.ramirez" required>
+                        </label>
+                        <label class="field">
+                            <span>Nombre Completo</span>
+                            <input type="text" id="usr-nombre" placeholder="Nombre y apellidos" required>
+                        </label>
+                        <label class="field">
+                            <span>Rol</span>
+                            <select id="usr-rol">
+                                <option value="OPERADOR_ALMACEN">Operador de Almacén</option>
+                                <option value="MANUFACTURA">Manufactura</option>
+                                <option value="FINANZAS">Finanzas</option>
+                                <option value="CALIDAD">Calidad</option>
+                                <option value="VENTAS">Ventas</option>
+                                <option value="ADMIN_IT">Administrador IT</option>
+                            </select>
+                        </label>
+                        <label class="field">
+                            <span>Contraseña Segura</span>
+                            <input type="password" id="usr-password" placeholder="Ej. FlowServe#2026" required>
+                        </label>
+                        <div class="field-actions">
+                            <button type="submit" class="btn btn-primary">Crear Usuario</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="panel">
+                    <div class="panel-header">
+                        <h3>👥 Usuarios Autorizados</h3>
+                    </div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Usuario</th>
+                                    <th>Nombre</th>
+                                    <th>Departamento</th>
+                                    <th>Rol</th>
+                                    <th>Último Acceso</th>
+                                    <th>Estado</th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="usr-table-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <div class="panel-header">
+                        <h3>🛡️ Auditoría de Accesos e Intentos Fallidos</h3>
+                        <div class="inline-filters">
+                            <select id="aud-filter-tipo">
+                                <option value="TODOS">Todos los eventos</option>
+                                <option value="LOGIN_EXITOSO">Inicios exitosos</option>
+                                <option value="LOGIN_FALLIDO">Intentos fallidos</option>
+                                <option value="BLOQUEO_CUENTA">Bloqueos</option>
+                                <option value="CREACION_USUARIO">Creación de usuarios</option>
+                                <option value="OPERACION_PRIVILEGIADA">Actividad privilegiada</option>
+                            </select>
+                            <button class="btn btn-sm btn-outline" onclick="descargarCsv('auditoria')">⬇ Exportar Auditoría (.csv)</button>
+                        </div>
+                    </div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Fecha / Hora</th>
+                                    <th>Usuario</th>
+                                    <th>Rol</th>
+                                    <th>Evento</th>
+                                    <th>Resultado</th>
+                                    <th>IP</th>
+                                    <th>Detalle</th>
+                                </tr>
+                            </thead>
+                            <tbody id="aud-table-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- MODAL CRUD MATERIAL -->
+    <div id="material-modal" class="modal-backdrop hidden">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3 id="mat-modal-title">Nuevo Material</h3>
+                <button class="btn-close" onclick="cerrarModalMaterial()">✕</button>
+            </div>
+            <form id="material-form" class="grid-form">
+                <input type="hidden" id="mat-id">
+                <label class="field">
+                    <span>Código SKU</span>
+                    <input type="text" id="mat-codigo" placeholder="FS-SM-002" required>
+                </label>
+                <label class="field">
+                    <span>Nombre del Material</span>
+                    <input type="text" id="mat-nombre" required>
+                </label>
+                <label class="field field-wide">
+                    <span>Descripción</span>
+                    <input type="text" id="mat-desc">
+                </label>
+                <label class="field">
+                    <span>Categoría</span>
+                    <input type="text" id="mat-categoria" value="Sellos Mecánicos" required>
+                </label>
+                <label class="field">
+                    <span>Planta</span>
+                    <select id="mat-planta">
+                        <option value="Planta Norte 1">Planta Norte 1</option>
+                        <option value="Planta Norte 2">Planta Norte 2</option>
+                    </select>
+                </label>
+                <label class="field">
+                    <span>Ubicación (Pasillo/Anaquel)</span>
+                    <input type="text" id="mat-ubicacion" placeholder="Pasillo A-01">
+                </label>
+                <label class="field">
+                    <span>Unidad de Medida</span>
+                    <select id="mat-unidad">
+                        <option value="pz">pz (Piezas)</option>
+                        <option value="juego">juego</option>
+                        <option value="m">m (Metros)</option>
+                        <option value="kg">kg (Kilogramos)</option>
+                        <option value="L">L (Litros)</option>
+                    </select>
+                </label>
+                <label class="field" id="mat-stock-group">
+                    <span>Stock Inicial</span>
+                    <input type="number" id="mat-stock" step="0.01" min="0" value="0" required>
+                </label>
+                <label class="field">
+                    <span>Stock Mínimo (Alerta)</span>
+                    <input type="number" id="mat-minimo" step="0.01" min="0" value="5" required>
+                </label>
+                <label class="field">
+                    <span>Costo Unitario (MXN)</span>
+                    <input type="number" id="mat-costo" step="0.01" min="0" value="0" required>
+                </label>
+                <label class="field">
+                    <span>Proveedor</span>
+                    <input type="text" id="mat-proveedor">
+                </label>
+                <div class="field-actions">
+                    <button type="button" class="btn btn-outline" onclick="cerrarModalMaterial()">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Guardar Material</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL GUÍA RÁPIDA (RNF-01) -->
+    <div id="guia-modal" class="modal-backdrop hidden">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3>💡 Guía Rápida del Operador FlowServe</h3>
+                <button class="btn-close" onclick="document.getElementById('guia-modal').classList.add('hidden')">✕</button>
+            </div>
+            <div class="guide-steps">
+                <div class="guide-step">
+                    <strong>1. Buscar material (5 segundos):</strong>
+                    <p>En <em>Inventario y Búsqueda</em> escriba cualquier parte del código (ej. <code>FS-SM</code>), nombre o pasillo. Los resultados aparecen al instante.</p>
+                </div>
+                <div class="guide-step">
+                    <strong>2. Registrar Entrada o Salida (10 segundos):</strong>
+                    <p>Use los botones rápidos <strong>+ Entrada</strong> / <strong>- Salida</strong> en la tabla o vaya a <em>Entradas y Salidas</em>. El stock y su ID de operador quedan guardados en tiempo real.</p>
+                </div>
+                <div class="guide-step">
+                    <strong>3. Solicitudes de Manufactura:</strong>
+                    <p>El equipo de Manufactura crea solicitudes desde <em>Solicitudes Manufactura</em> y Almacén las aprueba y entrega descontando inventario automáticamente.</p>
+                </div>
+                <div class="guide-step">
+                    <strong>4. Reportes .CSV para Finanzas:</strong>
+                    <p>En <em>Reportes y CSV</em> descargue con un clic el stock valuado, histórico de consumo o discrepancias.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/app.js"></script>
+</body>
+</html>
